@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Password Generator</title>
+    <style>
+        /* --- CSS Styling --- */
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 25px;
+        }
+        /* Output Area and Copy Button */
+        .output-area {
+            display: flex;
+            margin-bottom: 15px;
+        }
+        #passwordOutput {
+            flex-grow: 1;
+            padding: 15px;
+            font-size: 1.2em;
+            border: 1px solid #ddd;
+            border-radius: 8px 0 0 8px;
+            background-color: #e9e9e9;
+            cursor: default;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        #copyButton {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border-radius: 0 8px 8px 0;
+            transition: background-color 0.2s;
+        }
+        #copyButton:hover {
+            background-color: #0056b3;
+        }
+        /* Strength Meter */
+        .strength-meter {
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            margin-bottom: 5px;
+            position: relative;
+        }
+        #strengthBar {
+            height: 100%;
+            width: 0%;
+            border-radius: 5px;
+            transition: width 0.3s, background-color 0.3s;
+        }
+        #strengthText {
+            display: block;
+            text-align: center;
+            font-weight: bold;
+            margin-top: 10px;
+            color: #555;
+        }
+        .entropy-display {
+            text-align: center;
+            font-size: 0.9em;
+            color: #777;
+            margin-bottom: 25px;
+        }
+        /* Settings */
+        .settings {
+            background-color: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            border: 1px solid #eee;
+        }
+        h2 {
+            margin-top: 0;
+            color: #555;
+            border-bottom: 1px solid #ddd;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .setting-group {
+            margin-bottom: 15px;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .checkbox-group label {
+            margin-left: 10px;
+        }
+        #generateButton {
+            width: 100%;
+            padding: 15px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1.1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            margin-top: 10px;
+        }
+        #generateButton:hover {
+            background-color: #1e7e34;
+        }
+        /* History Log */
+        .history-log {
+            padding: 10px 0;
+        }
+        #historyList {
+            list-style: none;
+            padding: 0;
+        }
+        #historyList li {
+            background-color: #eee;
+            padding: 8px 12px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        /* Strength Colors */
+        .weak #strengthBar { background-color: #dc3545; }
+        .moderate #strengthBar { background-color: #ffc107; }
+        .strong #strengthBar { background-color: #17a2b8; }
+        .verystrong #strengthBar { background-color: #28a745; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔐 Password Generator & Strength Checker</h1>
+
+        <div class="output-area">
+            <input type="text" id="passwordOutput" value="Click Generate!" readonly>
+            <button id="copyButton" title="Copy to Clipboard">📋</button>
+        </div>
+
+        <div class="strength-meter" id="strengthMeter">
+            <div id="strengthBar"></div>
+            <span id="strengthText">--</span>
+        </div>
+        <p class="entropy-display" id="entropyDisplay">Entropy: 0.00 bits</p>
+
+        <div class="settings">
+            <h2>⚙️ Settings</h2>
+
+            <div class="setting-group">
+                <label for="lengthSlider">Password Length (8-128): <span id="lengthValue">12</span></label>
+                <input type="range" id="lengthSlider" min="8" max="128" value="12" oninput="document.getElementById('lengthValue').textContent = this.value">
+            </div>
+
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeUppercase" checked>
+                <label for="includeUppercase">Include Uppercase (A-Z)</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeLowercase" checked>
+                <label for="includeLowercase">Include Lowercase (a-z)</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeNumbers" checked>
+                <label for="includeNumbers">Include Numbers (0-9)</label>
+            </div>
+            <div class="checkbox-group">
+                <input type="checkbox" id="includeSpecial" checked>
+                <label for="includeSpecial">Include Special Chars ($!%*#?&@^~)</label>
+            </div>
+            
+            <button id="generateButton">Generate Password</button>
+        </div>
+
+        <div class="history-log">
+            <h2>📜 Generation History (Last 5)</h2>
+            <ul id="historyList">
+                <li>No history yet.</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // --- JavaScript Logic ---
+        const CHARS_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        const CHARS_LOWER = 'abcdefghijklmnopqrstuvwxyz';
+        const CHARS_NUMBERS = '0123456789';
+        const CHARS_SPECIAL = '!@#$%^&*()_+-=[]{};:"|,.<>/?`~';
+        const MAX_HISTORY = 5;
+
+        // --- DOM Elements ---
+        const passwordOutput = document.getElementById('passwordOutput');
+        const lengthSlider = document.getElementById('lengthSlider');
+        const copyButton = document.getElementById('copyButton');
+        const generateButton = document.getElementById('generateButton');
+        const strengthMeter = document.getElementById('strengthMeter');
+        const strengthBar = document.getElementById('strengthBar');
+        const strengthText = document.getElementById('strengthText');
+        const entropyDisplay = document.getElementById('entropyDisplay');
+        const historyList = document.getElementById('historyList');
+
+        // --- Checkbox Elements ---
+        const checkUpper = document.getElementById('includeUppercase');
+        const checkLower = document.getElementById('includeLowercase');
+        const checkNumbers = document.getElementById('includeNumbers');
+        const checkSpecial = document.getElementById('includeSpecial');
+
+        // --- History Array (Client-Side Storage) ---
+        let history = [];
+
+        // --- Entropy and Strength Calculation ---
+        function calculateEntropy(password, poolSize) {
+            if (!password || poolSize === 0) return 0;
+            const length = password.length;
+            // Entropy (bits) = Length * log2(Pool Size)
+            const entropy = length * Math.log2(poolSize);
+            return entropy;
+        }
+
+        function updateStrengthUI(entropy) {
+            let rating = '🔴 WEAK';
+            let width = 0;
+            let className = 'weak';
+
+            // Entropy Thresholds
+            if (entropy >= 100) {
+                rating = '⚡ VERY STRONG';
+                width = 100;
+                className = 'verystrong';
+            } else if (entropy >= 80) {
+                rating = '💪 STRONG';
+                width = 75;
+                className = 'strong';
+            } else if (entropy >= 60) {
+                rating = '⚠️ MODERATE';
+                width = 50;
+                className = 'moderate';
+            } else {
+                width = Math.min(50, entropy / 60 * 50);
+                width = Math.max(10, width); 
+            }
+
+            strengthText.textContent = rating;
+            strengthBar.style.width = `${width}%`;
+            strengthMeter.className = 'strength-meter ' + className;
+            entropyDisplay.textContent = `Entropy: ${entropy.toFixed(2)} bits`;
+        }
+
+        // --- Password Generation Logic ---
+        function generatePassword() {
+            const length = parseInt(lengthSlider.value);
+            const useUpper = checkUpper.checked;
+            const useLower = checkLower.checked;
+            const useNumbers = checkNumbers.checked;
+            const useSpecial = checkSpecial.checked;
+
+            let charPool = '';
+            let requiredChars = [];
+            let poolSize = 0;
+
+            // 1. Build Pool and Required Characters
+            if (useUpper) { charPool += CHARS_UPPER; poolSize += CHARS_UPPER.length; requiredChars.push(CHARS_UPPER[Math.floor(Math.random() * CHARS_UPPER.length)]); }
+            if (useLower) { charPool += CHARS_LOWER; poolSize += CHARS_LOWER.length; requiredChars.push(CHARS_LOWER[Math.floor(Math.random() * CHARS_LOWER.length)]); }
+            if (useNumbers) { charPool += CHARS_NUMBERS; poolSize += CHARS_NUMBERS.length; requiredChars.push(CHARS_NUMBERS[Math.floor(Math.random() * CHARS_NUMBERS.length)]); }
+            if (useSpecial) { charPool += CHARS_SPECIAL; poolSize += CHARS_SPECIAL.length; requiredChars.push(CHARS_SPECIAL[Math.floor(Math.random() * CHARS_SPECIAL.length)]); }
+
+            if (charPool.length === 0) {
+                passwordOutput.value = "Select at least one character set!";
+                updateStrengthUI(0);
+                return;
+            }
+            if (requiredChars.length > length) {
+                passwordOutput.value = "Too many sets selected for this length!";
+                updateStrengthUI(0);
+                return;
+            }
+
+            // 2. Fill the rest of the password length
+            let password = requiredChars;
+            for (let i = password.length; i < length; i++) {
+                const randomIndex = Math.floor(Math.random() * charPool.length);
+                password.push(charPool[randomIndex]);
+            }
+
+            // 3. Shuffle the array
+            for (let i = password.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [password[i], password[j]] = [password[j], password[i]];
+            }
+
+            const finalPassword = password.join('');
+
+            // Update Output and Strength
+            passwordOutput.value = finalPassword;
+            const entropy = calculateEntropy(finalPassword, poolSize);
+            updateStrengthUI(entropy);
+
+            // Update History
+            addToHistory(finalPassword);
+        }
+
+        // --- History and Clipboard Functions ---
+        function addToHistory(password) {
+            history.unshift(password);
+            if (history.length > MAX_HISTORY) {
+                history.pop();
+            }
+            renderHistory();
+        }
+
+        function renderHistory() {
+            historyList.innerHTML = ''; 
+            if (history.length === 0) {
+                historyList.innerHTML = '<li>No history yet.</li>';
+                return;
+            }
+            
+            history.forEach(p => {
+                const li = document.createElement('li');
+                li.textContent = p;
+                historyList.appendChild(li);
+            });
+        }
+
+        function copyPassword() {
+            passwordOutput.select(); 
+            passwordOutput.setSelectionRange(0, 99999); 
+            
+            try {
+                navigator.clipboard.writeText(passwordOutput.value);
+                copyButton.textContent = '✅ Copied!';
+                setTimeout(() => {
+                    copyButton.textContent = '📋';
+                }, 1500);
+            } catch (err) {
+                alert('Failed to copy password. Please copy manually.');
+            }
+        }
+
+        // --- Event Listeners and Initialization ---
+        generateButton.addEventListener('click', generatePassword);
+        copyButton.addEventListener('click', copyPassword);
+
+        // Initial generation and history render
+        generatePassword();
+    </script>
+</body>
+</html>
